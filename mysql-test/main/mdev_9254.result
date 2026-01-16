@@ -1,0 +1,31 @@
+# 1. Verify it can be set globally
+SET GLOBAL default_master_connection = 'global_default';
+# Expected value: global_default
+SELECT @@global.default_master_connection;
+@@global.default_master_connection
+global_default
+# 2. Verify that a new session inherits the global value
+connect  new_con,localhost,root,,;
+connection new_con;
+# Expected session value (inherited from global): global_default
+SELECT @@session.default_master_connection;
+@@session.default_master_connection
+global_default
+disconnect new_con;
+# 3. Verify session isolation (setting session doesn't change global)
+connection default;
+SET SESSION default_master_connection = 'session_local';
+# Global should remain 'global_default'
+SELECT @@global.default_master_connection;
+@@global.default_master_connection
+global_default
+# Session should be 'session_local'
+SELECT @@session.default_master_connection;
+@@session.default_master_connection
+session_local
+# 4. Cleanup: Reset to default
+SET GLOBAL default_master_connection = DEFAULT;
+# Expected value: (empty)
+SELECT @@global.default_master_connection;
+@@global.default_master_connection
+

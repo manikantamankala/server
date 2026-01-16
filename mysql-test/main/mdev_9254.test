@@ -1,0 +1,29 @@
+#
+# MDEV-9254: default_master_connection should be GLOBAL
+# https://jira.mariadb.org/browse/MDEV-9247
+#
+
+--echo # 1. Verify it can be set globally
+SET GLOBAL default_master_connection = 'global_default';
+--echo # Expected value: global_default
+SELECT @@global.default_master_connection;
+
+--echo # 2. Verify that a new session inherits the global value
+--connect (new_con,localhost,root,,)
+--connection new_con
+--echo # Expected session value (inherited from global): global_default
+SELECT @@session.default_master_connection;
+--disconnect new_con
+
+--echo # 3. Verify session isolation (setting session doesn't change global)
+--connection default
+SET SESSION default_master_connection = 'session_local';
+--echo # Global should remain 'global_default'
+SELECT @@global.default_master_connection;
+--echo # Session should be 'session_local'
+SELECT @@session.default_master_connection;
+
+--echo # 4. Cleanup: Reset to default
+SET GLOBAL default_master_connection = DEFAULT;
+--echo # Expected value: (empty)
+SELECT @@global.default_master_connection;
